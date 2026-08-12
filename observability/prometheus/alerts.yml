@@ -1,0 +1,95 @@
+groups:
+- name: alphalens-alerts
+  rules:
+  # Ingestion alerts
+  - alert: IngestionDegraded
+    expr: rate(ingestion_errors_total[1h]) > 0.1
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Ingestion error rate high"
+      description: "Ingestion error rate is {{ $value }} errors/sec for the last hour"
+      runbook_url: "https://github.com/alphalens/nepse/blob/main/runbooks/ingestion-failure.md"
+
+  - alert: NoDataIngested
+    expr: time() - max(last_ingestion_timestamp) > 86400
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: "No data ingested in 24 hours"
+      description: "Symbol {{ $labels.symbol }} has not received new data in 24 hours"
+      runbook_url: "https://github.com/alphalens/nepse/blob/main/runbooks/backfill.md"
+
+  # Model drift alerts
+  - alert: ModelDriftDetected
+    expr: abs(rate(prediction_win_rate[7d]) - avg_over_time(prediction_win_rate[30d])) / avg_over_time(prediction_win_rate[30d]) > 0.15
+    for: 1h
+    labels:
+      severity: warning
+    annotations:
+      summary: "Model performance drift detected"
+      description: "Win rate has changed by more than 15% compared to 30-day average"
+      runbook_url: "https://github.com/alphalens/nepse/blob/main/runbooks/model-drift.md"
+
+  # Simulator alerts
+  - alert: SimulatorLatencyHigh
+    expr: histogram_quantile(0.95, rate(simulator_latency_seconds_bucket[5m])) > 5
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Simulator latency P95 too high"
+      description: "Simulator P95 latency is {{ $value }} seconds"
+      runbook_url: "https://github.com/alphalens/nepse/blob/main/runbooks/simulator-performance.md"
+
+  - alert: SimulatorFailures
+    expr: rate(simulator_failures_total[1h]) > 5
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Multiple simulator failures"
+      description: "{{ $value }} simulator failures in the last hour"
+      runbook_url: "https://github.com/alphalens/nepse/blob/main/runbooks/simulator-failure.md"
+
+  # API SLO alerts
+  - alert: PredictionLatencySLOBreach
+    expr: histogram_quantile(0.95, rate(prediction_latency_seconds_bucket[5m])) > 0.2
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Prediction latency SLO breach"
+      description: "P95 prediction latency is {{ $value }}s, exceeding 200ms SLO"
+      runbook_url: "https://github.com/alphalens/nepse/blob/main/runbooks/api-latency.md"
+
+  - alert: PredictionAvailabilityLow
+    expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.001
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Prediction API availability below SLO"
+      description: "Error rate is {{ $value | humanizePercentage }}, exceeding 0.1% threshold"
+      runbook_url: "https://github.com/alphalens/nepse/blob/main/runbooks/api-outage.md"
+
+  # Resource alerts
+  - alert: HighMemoryUsage
+    expr: container_memory_usage_bytes / container_spec_memory_limit_bytes > 0.9
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High memory usage"
+      description: "Container {{ $labels.container }} memory usage is {{ $value | humanizePercentage }}"
+
+  - alert: HighCPUUsage
+    expr: rate(container_cpu_usage_seconds_total[5m]) / container_spec_cpu_quota * 100000 > 90
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High CPU usage"
+      description: "Container {{ $labels.container }} CPU usage is above 90%"

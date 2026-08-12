@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alphalens-blue
+  labels:
+    app: alphalens
+    track: blue
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: alphalens
+      track: blue
+  template:
+    metadata:
+      labels:
+        app: alphalens
+        track: blue
+    spec:
+      containers:
+      - name: api
+        image: ghcr.io/alphalens/nepse:production
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - secretRef:
+            name: alphalens-secrets
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "200m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alphalens-green
+  labels:
+    app: alphalens
+    track: green
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: alphalens
+      track: green
+  template:
+    metadata:
+      labels:
+        app: alphalens
+        track: green
+    spec:
+      containers:
+      - name: api
+        image: ghcr.io/alphalens/nepse:green
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - secretRef:
+            name: alphalens-secrets
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "200m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 5
