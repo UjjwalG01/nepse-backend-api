@@ -19,3 +19,4 @@ nepse-scraper>=0.1.0
 apscheduler>=3.10.0
 redis>=5.0.0
 pytz>=2024.1
+psycopg2-binary
